@@ -8,20 +8,20 @@ import (
 )
 
 type Client struct {
-	UserID string
+	UserID uint
 	Conn   *websocket.Conn
-	Room   string
+	RoomID uint
 	Send   chan []byte
 	Hub    *Hub
 }
 
-func NewClient(conn *websocket.Conn, hub *Hub, userID, room string) *Client {
+func NewClient(conn *websocket.Conn, hub *Hub, userID uint, roomID uint) *Client {
 	return &Client{
 		Conn:   conn,
 		Send:   make(chan []byte, 256),
 		Hub:    hub,
 		UserID: userID,
-		Room:   room,
+		RoomID: roomID,
 	}
 }
 
@@ -57,19 +57,19 @@ func (c *Client) ReadPump() {
 			out := BuildChatMessage(c, msg.Content)
 
 			c.Hub.Broadcast <- Message{
-				Room: c.Room,
+				Room: c.RoomID,
 				Data: out,
 			}
 
 			go SaveMessageToDB(c, msg.Content)
 
-			go PublishRedis(c.Room, out)
+			go PublishRedis(c.RoomID, out)
 
 		case "typing":
 			out := BuildTypingMessage(c)
 
 			c.Hub.Broadcast <- Message{
-				Room: c.Room,
+				Room: c.RoomID,
 				Data: out,
 			}
 

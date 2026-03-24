@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"log"
+	"strconv"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -18,7 +19,7 @@ func BuildChatMessage(c *Client, content string) []byte {
 	msg := OutMessage{
 		Type:      "chat",
 		UserID:    c.UserID,
-		Room:      c.Room,
+		RoomID:    c.RoomID,
 		Content:   content,
 		Timestamp: time.Now().Unix(),
 	}
@@ -31,7 +32,7 @@ func BuildTypingMessage(c *Client) []byte {
 	msg := OutMessage{
 		Type:      "typing",
 		UserID:    c.UserID,
-		Room:      c.Room,
+		RoomID:    c.RoomID,
 		Timestamp: time.Now().Unix(),
 	}
 
@@ -44,7 +45,7 @@ func HandleDisconnect(c *Client) {
 	msg := map[string]interface{}{
 		"type":      "presence",
 		"user_id":   c.UserID,
-		"room":      c.Room,
+		"room":      c.RoomID,
 		"status":    "offline",
 		"timestamp": time.Now().Unix(),
 	}
@@ -52,34 +53,33 @@ func HandleDisconnect(c *Client) {
 	data, _ := json.Marshal(msg)
 
 	c.Hub.Broadcast <- Message{
-		Room: c.Room,
+		Room: c.RoomID,
 		Data: data,
 	}
 }
 
 func SaveMessageToDB(c *Client, content string) {
-	if config.DB == nil {
-		return
-	}
-
 	msg := models.Message{
-		Room:      c.Room,
-		UserID:    c.UserID,
+		RoomID:    c.RoomID,
+		SenderID:  c.UserID,
 		Content:   content,
+		Type:      "text",
 		CreatedAt: time.Now(),
 	}
 
 	if err := config.DB.Create(&msg).Error; err != nil {
-		log.Println("DB error:", err)
+		log.Printf("save message error: %v", err)
 	}
 }
 
-func PublishRedis(room string, data []byte) {
+func PublishRedis(room uint, data []byte) {
 	if Rdb == nil {
 		return
 	}
 
-	err := Rdb.Publish(ctx, "chat:"+room, data).Err()
+	channel := "chat:" + strconv.FormatUint(uint64(room), 10)
+
+	err := Rdb.Publish(ctx, channel, data).Err()
 	if err != nil {
 		log.Println("Redis publish error:", err)
 	}

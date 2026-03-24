@@ -25,16 +25,20 @@ func main() {
 	config.ConnectDB()
 
 	err := config.DB.AutoMigrate(
-		&models.Message{},
 		&models.User{},
+		&models.Room{},
+		&models.Message{},
+		&models.MessageReadReceipt{}, // bảng riêng cho read receipts
+		&models.RoomParticipant{},    // join table tùy chỉnh
 	)
 	if err != nil {
 		log.Fatalf("❌ Lỗi khi migrate DB: %v", err)
 	}
 
-	routes.SetupRoutes(r)
-
 	hub := ws.NewHub()
+
+	routes.SetupRoutes(r, hub)
+
 	go hub.Run()
 
 	r.GET("/ws", gin.WrapF(handler.HandleWS(hub)))

@@ -1,11 +1,12 @@
 package controller
 
 import (
-	"chat-real-time-golang-backend/auth"
 	"chat-real-time-golang-backend/config"
 	"chat-real-time-golang-backend/dto"
 	"chat-real-time-golang-backend/models"
+	"chat-real-time-golang-backend/utils"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
@@ -32,7 +33,7 @@ func Register(c *gin.Context) {
 	user := models.User{
 		Email:    req.Email,
 		Password: string(hash),
-		Name:     req.Name,
+		UserName: req.Name,
 	}
 
 	if err := config.DB.Create(&user).Error; err != nil {
@@ -40,12 +41,20 @@ func Register(c *gin.Context) {
 		return
 	}
 
-	token, _ := auth.GenerateToken(string(rune(user.ID)))
-
+	token, _ := utils.GenerateToken(user.ID, user.UserName, user.Role)
 	c.JSON(http.StatusOK, gin.H{
 		"user":  user,
 		"token": token,
 	})
+}
+
+func UpdateLoginActivity(user *models.User, ip string) error {
+	now := time.Now()
+	user.LastLoginAt = &now
+	user.LoginCount += 1
+	user.LastLoginIP = ip
+
+	return config.DB.Save(user).Error
 }
 
 func Login(c *gin.Context) {
@@ -68,8 +77,12 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	token, _ := auth.GenerateToken(string(rune(user.ID)))
+	if err := UpdateLoginActivity(&user, c.ClientIP()); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "cannot update login activity"})
+		return
+	}
 
+	token, _ := utils.GenerateToken(user.ID, user.UserName, user.Role)
 	c.JSON(http.StatusOK, gin.H{
 		"user":  user,
 		"token": token,

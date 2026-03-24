@@ -1,20 +1,20 @@
 package websocket
 
 type Hub struct {
-	Rooms      map[string]map[*Client]bool
+	Rooms      map[uint]map[*Client]bool
 	Register   chan *Client
 	Unregister chan *Client
 	Broadcast  chan Message
 }
 
 type Message struct {
-	Room string
+	Room uint
 	Data []byte
 }
 
 func NewHub() *Hub {
 	return &Hub{
-		Rooms:      make(map[string]map[*Client]bool),
+		Rooms:      make(map[uint]map[*Client]bool),
 		Broadcast:  make(chan Message),
 		Register:   make(chan *Client),
 		Unregister: make(chan *Client),
@@ -25,13 +25,13 @@ func (h *Hub) Run() {
 	for {
 		select {
 		case client := <-h.Register:
-			if h.Rooms[client.Room] == nil {
-				h.Rooms[client.Room] = make(map[*Client]bool)
+			if h.Rooms[client.RoomID] == nil {
+				h.Rooms[client.RoomID] = make(map[*Client]bool)
 			}
-			h.Rooms[client.Room][client] = true
+			h.Rooms[client.RoomID][client] = true
 
 		case client := <-h.Unregister:
-			if clients, ok := h.Rooms[client.Room]; ok {
+			if clients, ok := h.Rooms[client.RoomID]; ok {
 				delete(clients, client)
 				close(client.Send)
 			}

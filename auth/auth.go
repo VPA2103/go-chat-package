@@ -3,7 +3,6 @@ package auth
 import (
 	"errors"
 	"os"
-	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -11,28 +10,16 @@ import (
 var secret = []byte("secret")
 
 type Claims struct {
-	UserID string `json:"user_id"`
+	UserID uint `json:"user_id"`
 	jwt.RegisteredClaims
 }
 
-func getSecret() string {
+func getSecret() []byte {
 	s := os.Getenv("JWT_SECRET")
 	if s == "" {
-		return "dev-secret"
+		s = "dev-secret"
 	}
-	return s
-}
-
-func GenerateToken(userID string) (string, error) {
-	claims := Claims{
-		UserID: userID,
-		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
-		},
-	}
-
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString(secret)
+	return []byte(s)
 }
 
 func VerifyToken(tokenStr string) (*Claims, error) {
@@ -44,5 +31,10 @@ func VerifyToken(tokenStr string) (*Claims, error) {
 		return nil, errors.New("invalid token")
 	}
 
-	return token.Claims.(*Claims), nil
+	claims, ok := token.Claims.(*Claims)
+	if !ok {
+		return nil, errors.New("invalid claims")
+	}
+
+	return claims, nil
 }

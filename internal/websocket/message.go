@@ -7,8 +7,8 @@ type WSMessage struct {
 
 type OutMessage struct {
 	Type      string `json:"type"`
-	UserID    string `json:"user_id"`
-	Room      string `json:"room"`
+	UserID    uint   `json:"user_id"`
+	RoomID    uint   `json:"room"`
 	Content   string `json:"content,omitempty"`
 	Status    string `json:"status,omitempty"`
 	Timestamp int64  `json:"timestamp"`
