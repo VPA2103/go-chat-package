@@ -1,13 +1,17 @@
 package handler
 
 import (
-	"chat-real-time-golang-backend/auth"
+	"chat-real-time-golang-backend/config"
 	ws "chat-real-time-golang-backend/internal/websocket"
+	"chat-real-time-golang-backend/models"
 	"chat-real-time-golang-backend/room"
+	"chat-real-time-golang-backend/utils"
 	"log"
 	"net/http"
 	"strconv"
+	"time"
 
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/gorilla/websocket"
 )
 
@@ -22,6 +26,7 @@ func HandleWS(hub *ws.Hub) http.HandlerFunc {
 
 		// 1. Lấy token
 		token := r.URL.Query().Get("token")
+
 		if token == "" {
 			token = r.Header.Get("Authorization")
 		}
@@ -31,8 +36,19 @@ func HandleWS(hub *ws.Hub) http.HandlerFunc {
 		}
 
 		// 2. Verify JWT
-		claims, err := auth.VerifyToken(token)
+		claims := &utils.JWTClaims{}
+		log.Println("🔑 WS token raw:", token)
+		log.Println("🔑 Secret:", string(utils.SecretKey()))
+		parsed, err := jwt.ParseWithClaims(token, claims, func(t *jwt.Token) (interface{}, error) {
+			return utils.SecretKey(), nil
+		})
+		if err != nil || !parsed.Valid {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+
 		if err != nil {
+			log.Println("❌ Verify token error:", err)
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -52,10 +68,19 @@ func HandleWS(hub *ws.Hub) http.HandlerFunc {
 
 		// 4. Generate room
 		roomID := room.GeneratePrivateRoomID(uint(claims.UserID), uint(targetUserID))
-
+		dbRoom := models.Room{
+			ID:        roomID,
+			Type:      "private",
+			CreatedBy: uint(claims.UserID),
+			CreatedAt: time.Now(),
+			UpdatedAt: time.Now(),
+		}
+		config.DB.FirstOrCreate(&dbRoom, models.Room{ID: roomID})
 		// 5. Upgrade WS
 		conn, err := upgrader.Upgrade(w, r, nil)
 		if err != nil {
+			log.Println("❌ WS upgrade failed:", err)
+			http.Error(w, "upgrade failed", http.StatusInternalServerError)
 			return
 		}
 

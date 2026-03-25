@@ -2,6 +2,7 @@ package websocket
 
 import (
 	"encoding/json"
+	"log"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -46,14 +47,18 @@ func (c *Client) ReadPump() {
 			break
 		}
 
+		log.Println("📩 RAW:", string(raw))
+
 		var msg WSMessage
 		if err := json.Unmarshal(raw, &msg); err != nil {
 			continue
 		}
 
+		log.Println("📩 Parsed type:", msg.Type)
+
 		switch msg.Type {
 
-		case "chat":
+		case "chat", "message":
 			out := BuildChatMessage(c, msg.Content)
 
 			c.Hub.Broadcast <- Message{

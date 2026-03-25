@@ -19,6 +19,7 @@ func SendMessageHandler(hub *ws.Hub) gin.HandlerFunc {
 			TargetUserID uint   `json:"target_user_id"`
 			Content      string `json:"content"`
 		}
+
 		if err := c.ShouldBindJSON(&body); err != nil {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request"})
 			return

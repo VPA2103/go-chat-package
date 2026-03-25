@@ -33,7 +33,7 @@ func Register(c *gin.Context) {
 	user := models.User{
 		Email:    req.Email,
 		Password: string(hash),
-		UserName: req.Name,
+		UserName: req.UserName,
 	}
 
 	if err := config.DB.Create(&user).Error; err != nil {

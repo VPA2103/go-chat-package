@@ -13,17 +13,35 @@
 <ul id="chat"></ul>
 
 <script>
-    const ws = new WebSocket("ws://localhost:8080/ws");
+    const token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoyLCJ1c2VybmFtZSI6IlRoYW5nIExvbiIsInJvbGUiOiJ1c2VyIiwiZXhwIjoxNzc0NTA5Mjg3LCJpYXQiOjE3NzQ0MjI4ODd9.8sFObn_QTKcNUq1A1clxQmB2Zqxic4gXOBxDp5ZQT1E"; // lấy từ login API
+    const targetUserID = 2; // user bạn muốn chat
+
+    const ws = new WebSocket(
+        `ws://localhost:8080/ws?token=${token}&target_user_id=${targetUserID}`
+    );
+
+    ws.onopen = () => {
+        console.log("✅ WS connected");
+    };
 
     ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+
         const li = document.createElement("li");
-        li.textContent = event.data;
+        li.textContent = `[${data.user_id}] ${data.content}`;
         document.getElementById("chat").appendChild(li);
     };
 
     function sendMessage() {
         const input = document.getElementById("message");
-        ws.send(input.value);
+
+        ws.send(
+            JSON.stringify({
+                type: "chat",
+                content: input.value,
+            })
+        );
+
         input.value = "";
     }
 </script>

@@ -59,6 +59,20 @@ func HandleDisconnect(c *Client) {
 }
 
 func SaveMessageToDB(c *Client, content string) {
+	// 1. Tạo room nếu chưa có
+	room := models.Room{
+		ID:        c.RoomID,
+		Type:      "private",
+		CreatedBy: c.UserID,
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+	}
+	if err := config.DB.FirstOrCreate(&room, models.Room{ID: c.RoomID}).Error; err != nil {
+		log.Println("create room error:", err)
+		return
+	}
+
+	// 2. Save message
 	msg := models.Message{
 		RoomID:    c.RoomID,
 		SenderID:  c.UserID,
@@ -66,9 +80,8 @@ func SaveMessageToDB(c *Client, content string) {
 		Type:      "text",
 		CreatedAt: time.Now(),
 	}
-
 	if err := config.DB.Create(&msg).Error; err != nil {
-		log.Printf("save message error: %v", err)
+		log.Println("save message error:", err)
 	}
 }
 
