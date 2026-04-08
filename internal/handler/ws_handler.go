@@ -2,8 +2,8 @@ package handler
 
 import (
 	"chat-real-time-golang-backend/config"
-	ws "chat-real-time-golang-backend/internal/websocket"
 	"chat-real-time-golang-backend/models"
+	websocket2 "chat-real-time-golang-backend/pkg/chat/websocket"
 	"chat-real-time-golang-backend/room"
 	"chat-real-time-golang-backend/utils"
 	"log"
@@ -21,7 +21,7 @@ var upgrader = websocket.Upgrader{
 	},
 }
 
-func HandleWS(hub *ws.Hub) http.HandlerFunc {
+func HandleWS(hub *websocket2.Hub) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 
 		// 1. Lấy token
@@ -87,7 +87,7 @@ func HandleWS(hub *ws.Hub) http.HandlerFunc {
 		log.Println("🟢 Client connected:", claims.UserID, "room:", roomID)
 
 		// 6. Tạo client
-		client := ws.NewClient(conn, hub, uint(claims.UserID), roomID)
+		client := websocket2.NewClient(conn, hub, uint(claims.UserID), roomID)
 
 		hub.Register <- client
 

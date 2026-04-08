@@ -1,6 +1,7 @@
 package websocket
 
 import (
+	"chat-real-time-golang-backend/pkg/chat"
 	"encoding/json"
 	"log"
 	"time"
@@ -59,7 +60,7 @@ func (c *Client) ReadPump() {
 		switch msg.Type {
 
 		case "chat", "message":
-			out := BuildChatMessage(c, msg.Content)
+			out := chat.BuildChatMessage(c.UserID, c.RoomID, msg.Content)
 
 			c.Hub.Broadcast <- Message{
 				Room: c.RoomID,
@@ -71,7 +72,7 @@ func (c *Client) ReadPump() {
 			go PublishRedis(c.RoomID, out)
 
 		case "typing":
-			out := BuildTypingMessage(c)
+			out := chat.BuildTypingMessage(c.UserID, c.RoomID)
 
 			c.Hub.Broadcast <- Message{
 				Room: c.RoomID,

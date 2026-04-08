@@ -15,30 +15,30 @@ import (
 var Rdb *redis.Client
 var ctx = context.Background()
 
-func BuildChatMessage(c *Client, content string) []byte {
-	msg := OutMessage{
-		Type:      "chat",
-		UserID:    c.UserID,
-		RoomID:    c.RoomID,
-		Content:   content,
-		Timestamp: time.Now().Unix(),
-	}
-
-	data, _ := json.Marshal(msg)
-	return data
-}
-
-func BuildTypingMessage(c *Client) []byte {
-	msg := OutMessage{
-		Type:      "typing",
-		UserID:    c.UserID,
-		RoomID:    c.RoomID,
-		Timestamp: time.Now().Unix(),
-	}
-
-	data, _ := json.Marshal(msg)
-	return data
-}
+//func BuildChatMessage(c *Client, content string) []byte {
+//	msg := OutMessage{
+//		Type:      "chat",
+//		UserID:    c.UserID,
+//		RoomID:    c.RoomID,
+//		Content:   content,
+//		Timestamp: time.Now().Unix(),
+//	}
+//
+//	data, _ := json.Marshal(msg)
+//	return data
+//}
+//
+//func BuildTypingMessage(c *Client) []byte {
+//	msg := OutMessage{
+//		Type:      "typing",
+//		UserID:    c.UserID,
+//		RoomID:    c.RoomID,
+//		Timestamp: time.Now().Unix(),
+//	}
+//
+//	data, _ := json.Marshal(msg)
+//	return data
+//}
 
 func HandleDisconnect(c *Client) {
 	// broadcast offline event

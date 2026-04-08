@@ -2,18 +2,18 @@ package controller
 
 import (
 	"chat-real-time-golang-backend/config"
-	ws "chat-real-time-golang-backend/internal/websocket"
 	"chat-real-time-golang-backend/models"
+	"chat-real-time-golang-backend/pkg/chat"
+	"chat-real-time-golang-backend/pkg/chat/websocket"
 	"chat-real-time-golang-backend/room"
 	"net/http"
 	"strconv"
-	"time"
 
 	"github.com/gin-gonic/gin"
 )
 
 // POST /api/chat/send
-func SendMessageHandler(hub *ws.Hub) gin.HandlerFunc {
+func SendMessageHandler(hub *websocket.Hub, svc *chat.Service) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		var body struct {
 			TargetUserID uint   `json:"target_user_id"`
@@ -31,36 +31,25 @@ func SendMessageHandler(hub *ws.Hub) gin.HandlerFunc {
 			return
 		}
 
-		// 1. Generate deterministic room ID
 		roomID := room.GeneratePrivateRoomID(senderID.(uint), body.TargetUserID)
 
-		// 2. Save message
-		msg := models.Message{
-			RoomID:    roomID,
-			SenderID:  senderID.(uint),
-			Content:   body.Content,
-			Type:      "text",
-			CreatedAt: time.Now(),
-		}
-		if err := config.DB.Create(&msg).Error; err != nil {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "cannot save message"})
+		// ✅ dùng service (quan trọng)
+		data, err := svc.HandleMessage(senderID.(uint), roomID, body.Content)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "cannot send message"})
 			return
 		}
 
-		// 3. Build WS payload
-		out := ws.BuildChatMessage(&ws.Client{
-			UserID: senderID.(uint),
-			RoomID: roomID,
-			Hub:    hub,
-		}, body.Content)
-
-		// 4. Broadcast nếu có người đang online
-		hub.Broadcast <- ws.Message{
+		// broadcast realtime
+		hub.Broadcast <- websocket.Message{
 			Room: roomID,
-			Data: out,
+			Data: data,
 		}
 
-		c.JSON(http.StatusOK, gin.H{"status": "sent", "room": roomID})
+		c.JSON(http.StatusOK, gin.H{
+			"status": "sent",
+			"room":   roomID,
+		})
 	}
 }
 

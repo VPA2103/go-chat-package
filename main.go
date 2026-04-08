@@ -3,8 +3,10 @@ package main
 import (
 	"chat-real-time-golang-backend/config"
 	"chat-real-time-golang-backend/internal/handler"
-	ws "chat-real-time-golang-backend/internal/websocket"
+	"chat-real-time-golang-backend/internal/infra/db"
 	"chat-real-time-golang-backend/models"
+	"chat-real-time-golang-backend/pkg/chat"
+	ws "chat-real-time-golang-backend/pkg/chat/websocket"
 	"chat-real-time-golang-backend/routes"
 	"log"
 
@@ -34,10 +36,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("❌ Lỗi khi migrate DB: %v", err)
 	}
+	repo := &db.GormRepo{DB: config.DB}
+	svc := chat.NewService(repo, nil)
+	hub := ws.NewHub(svc)
 
-	hub := ws.NewHub()
-
-	routes.SetupRoutes(r, hub)
+	routes.SetupRoutes(r, hub, svc)
 
 	go hub.Run()
 

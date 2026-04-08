@@ -1,10 +1,13 @@
 package websocket
 
+import "chat-real-time-golang-backend/pkg/chat"
+
 type Hub struct {
 	Rooms      map[uint]map[*Client]bool
 	Register   chan *Client
 	Unregister chan *Client
 	Broadcast  chan Message
+	Service    *chat.Service
 }
 
 type Message struct {
@@ -12,12 +15,13 @@ type Message struct {
 	Data []byte
 }
 
-func NewHub() *Hub {
+func NewHub(service *chat.Service) *Hub {
 	return &Hub{
 		Rooms:      make(map[uint]map[*Client]bool),
 		Broadcast:  make(chan Message),
 		Register:   make(chan *Client),
 		Unregister: make(chan *Client),
+		Service:    service, // 👈 thêm
 	}
 }
 
